@@ -14,6 +14,30 @@ security identifiers (ISIN, SEDOL, ticker) — and written to:
 
 > Personal use only, against your own account.
 
+## Usage
+
+```bash
+uv sync
+uv run playwright install chromium   # first time only
+
+# Configure 1Password secret references (op:// notation):
+cp .env.example .env                  # then edit VANGUARD_OP_* refs
+
+# Extract everything:
+uv run vanguard-extract run
+```
+
+`run` opens Chrome (reusing a persistent profile so you rarely re-login), and
+when a login is needed it auto-fills your credentials from 1Password and waits
+for you to complete MFA in the window. It then paginates all accounts' full
+history and writes `out/vanguard_transactions.csv` and `out/wealthfolio.csv`.
+
+`uv run vanguard-extract recon` records a human-driven session to `captures/`
+for debugging or rediscovering page structure.
+
+> `captures/`, `out/`, `browser-profile/` and `.env` are gitignored — they hold
+> real account data, a live session, and secret references.
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/).
