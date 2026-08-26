@@ -35,8 +35,8 @@ use against the user's own account only.
 
 Use Conventional Commit messages such as `feat(export): add symbol mapping`,
 `fix(extract): preserve cash balance`, and `docs: define current project specifications`. The
-transparent AI co-author policy is a repository Git policy cross-referenced in [AGENTS.md](../../AGENTS.md);
-it is not application behavior.
+transparent AI co-author policy is a repository Git policy cross-referenced in
+[AGENTS.md](../../AGENTS.md); it is not application behavior.
 
 ## Evidence
 
