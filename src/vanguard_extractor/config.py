@@ -14,7 +14,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BASE_URL = "https://www.vanguardinvestor.co.uk"
-LOGIN_URL = f"{BASE_URL}/login"
+HOME_URL = f"{BASE_URL}/"
+# The login page is an Auth0 OAuth flow reached by clicking "Log in" on the
+# homepage; navigating to a bare /login corrupts the client/state parameters.
 
 # Environment variables holding 1Password secret references (op:// notation).
 ENV_USERNAME_REF = "VANGUARD_OP_USERNAME"
@@ -49,6 +51,10 @@ class RunConfig:
 
     headless: bool = False
     """Headful by default so you can complete MFA when prompted."""
+
+    browser_channel: str | None = "chrome"
+    """Playwright browser channel. Real Chrome avoids most bot detection; set
+    to None to use Playwright's bundled Chromium."""
 
     captures_dir: Path = field(default=CAPTURES_DIR)
     output_dir: Path = field(default=OUTPUT_DIR)
