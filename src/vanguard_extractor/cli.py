@@ -22,7 +22,9 @@ from vanguard_extractor.browser.recon import run_recon
 from vanguard_extractor.browser.session import browser_session
 from vanguard_extractor.config import RunConfig, load_run_config
 from vanguard_extractor.export import raw_csv, wealthfolio
+from vanguard_extractor.extract.from_raw import records_from_raw_csv
 from vanguard_extractor.extract.pipeline import extract_all
+from vanguard_extractor.model import CashRecord, OrderRecord
 from vanguard_extractor.secrets_op import Credentials, fetch_credentials
 
 logger = logging.getLogger("vanguard_extractor")
@@ -49,6 +51,16 @@ def _build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("recon", help="Record a human-driven session to discover structure.")
     subparsers.add_parser("run", help="Authenticate, paginate all history, and write CSVs.")
+    convert = subparsers.add_parser(
+        "convert",
+        help="Rebuild the Wealthfolio CSVs from an existing raw transactions CSV (no browser).",
+    )
+    convert.add_argument(
+        "--input",
+        type=Path,
+        default=None,
+        help="Raw transactions CSV to convert (default: <out>/vanguard_transactions.csv).",
+    )
     return parser
 
 
@@ -69,7 +81,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = load_run_config(headless=args.headless, require_credentials=False)
         return _run_extraction(config)
 
+    if args.command == "convert":
+        config = load_run_config(headless=args.headless, require_credentials=False)
+        return _run_convert(config, args.input)
+
     return 2
+
+
+def _write_wealthfolio(
+    config: RunConfig,
+    orders: list[OrderRecord],
+    cash: list[CashRecord],
+    account_names: dict[str, str] | None,
+) -> None:
+    export = wealthfolio.build_rows(orders, cash, account_names=account_names)
+    for path in wealthfolio.write_csv_per_account(export.rows, config.output_dir):
+        logger.info("wrote %s", path)
+    if export.unmapped_narratives:
+        unique = sorted(set(export.unmapped_narratives))
+        logger.warning(
+            "%d unmapped cash narrative(s) left out of Wealthfolio: %s", len(unique), unique
+        )
 
 
 def _run_extraction(config: RunConfig) -> int:
@@ -88,24 +120,22 @@ def _run_extraction(config: RunConfig) -> int:
 
     config.output_dir.mkdir(parents=True, exist_ok=True)
     raw_path = config.output_dir / "vanguard_transactions.csv"
-    wealthfolio_path = config.output_dir / "wealthfolio.csv"
-
     raw_csv.write_csv(raw_csv.build_rows(orders, cash, account_names=account_names), raw_path)
-    export = wealthfolio.build_rows(orders, cash, account_names=account_names)
-    wealthfolio.write_csv(export.rows, wealthfolio_path)
+    logger.info("wrote %s (%d rows)", raw_path, len(orders) + len(cash))
+    _write_wealthfolio(config, orders, cash, account_names)
+    return 0
 
-    logger.info(
-        "wrote %s (%d rows) and %s (%d rows)",
-        raw_path,
-        len(orders) + len(cash),
-        wealthfolio_path,
-        len(export.rows),
-    )
-    if export.unmapped_narratives:
-        unique = sorted(set(export.unmapped_narratives))
-        logger.warning(
-            "%d unmapped cash narrative(s) left out of Wealthfolio: %s", len(unique), unique
-        )
+
+def _run_convert(config: RunConfig, input_path: Path | None) -> int:
+    source = input_path or (config.output_dir / "vanguard_transactions.csv")
+    if not source.exists():
+        logger.error("raw CSV not found: %s (run `vanguard-extract run` first)", source)
+        return 2
+    orders, cash = records_from_raw_csv(source)
+    config.output_dir.mkdir(parents=True, exist_ok=True)
+    # The raw CSV already carries normalized account names, so no map is needed.
+    _write_wealthfolio(config, orders, cash, None)
+    logger.info("converted %s -> Wealthfolio CSV(s)", source)
     return 0
 
 
