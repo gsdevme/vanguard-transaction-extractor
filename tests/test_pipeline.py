@@ -51,20 +51,26 @@ def test_extract_all_aggregates_and_dedupes() -> None:
     }
 
 
-def test_extract_all_queries_from_inception() -> None:
-    captured: list[dict[str, Any]] = []
+def test_extract_all_queries_from_start_of_inception_month() -> None:
+    captured: list[tuple[str, dict[str, Any]]] = []
 
     class RecordingApi(FakeApi):
+        def load_static_transactions(self) -> str:
+            return self.static.replace("2021-02-01T00:00:00", "2021-10-08T00:00:00")
+
         def post_json(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
-            captured.append(body)
+            captured.append((path, body))
             return super().post_json(path, body)
 
     extract_all(RecordingApi())
     assert captured  # sanity: requests were issued
 
     isa_orders = next(
-        b
-        for b in captured
-        if b["hierarchyId"] == "000-0000000002" and "DateCreatedFrom" in b["query"]
+        b for path, b in captured if path == ORDERS_PATH and b["hierarchyId"] == "000-0000000002"
     )
-    assert isa_orders["query"]["DateCreatedFrom"].startswith("2021-02-01")
+    assert isa_orders["query"]["DateCreatedFrom"] == "2021-10-01T00:00:00.000Z"
+
+    isa_cash = next(
+        b for path, b in captured if path == CASH_PATH and b["hierarchyId"] == "000-0000000002"
+    )
+    assert isa_cash["query"]["FromDate"] == "2021-10-01T00:00:00.000"

@@ -50,7 +50,8 @@ def extract_all(
     for account in accounts:
         for sub in account.sub_accounts:
             hierarchy_id = sub.hierarchy_id
-            from_date = sub.inception_date or _EARLIEST
+            inception_date = sub.inception_date or _EARLIEST
+            from_date = date(inception_date.year, inception_date.month, 1)
             account_names[hierarchy_id] = sub.preferred_name.strip()
             logger.info("extracting %s (%s) from %s", sub.preferred_name, hierarchy_id, from_date)
 
