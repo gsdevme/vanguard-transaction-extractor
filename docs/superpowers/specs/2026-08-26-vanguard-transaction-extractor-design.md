@@ -171,16 +171,29 @@ unnecessary (fall back to holdings only for funds never traded).
 4=Completed, 1=Pending; `Currency` 40=GBP. `Type`(1/2) and `ExecutionType`
 (4/6/7) meanings still to confirm.
 
-### Remaining gaps (need a top-up capture)
-1. **Cash statement** endpoint (dividends, deposits, withdrawals, fees,
-   interest) — the transactions page has this tab; not yet captured.
-2. **Payments** tab endpoint — not captured.
-3. **Junior ISA accounts** (2) — no transactions captured.
-4. **Request POST bodies/headers** — the recorder saved responses only; needed
-   to replicate Orders/Cash pagination directly in M5 (alternatively drive the
-   DOM pager).
-5. Confirm date basis (trade vs settlement — likely `DateCompleted`) and GBP
-   vs GBX per fund.
+### Cash statement (captured 2026-08-26, run 131008)
+
+`POST /en-GB/Api/Transactions/CashTransactions/Post`, paginated. Row:
+`Amount{Amount,Currency}`, `Balance{Amount,Currency}`, `TransactionDate`,
+`Narrative` (free text — the classifier key), `SubAccountName`. Narrative →
+activityType: interest, deposits, pension contributions/tax-relief,
+`Pension Transfer In …`→TRANSFER_IN, account fees. **`Bought …`/`Sold …`
+narratives are the cash legs of Orders trades and MUST be de-duplicated** —
+Orders is the source of truth for BUY/SELL. (This account's funds are all
+Accumulation, so no cash dividends; DIVIDEND handled generically anyway.)
+
+### Pagination / M5 approach (request bodies captured)
+
+Both endpoints take `{"query":{...,"CurrentPage":N,"ResultsPerPage":R,...},
+"hierarchyId":"<account>"}`; loop `CurrentPage` to `Pager.TotalPages` per
+account. **M5 therefore uses direct authenticated API calls** (Playwright
+request context reusing the logged-in session), not DOM scraping — faster and
+far more robust. Set a wide `DateCreatedFrom`/`FromDate` to fetch full history.
+
+### Still to confirm during build
+- Date basis (trade vs settlement — likely `DateCompleted`).
+- GBP vs GBX (pence) per fund; normalise to GBP in `model`.
+- Whether the Payments endpoints add anything beyond the cash statement.
 
 ## 8. Milestones
 
