@@ -46,6 +46,16 @@ COLUMNS = [
 
 STATUS_COMPLETED = 4
 
+_ACTIVITY_TYPE_SORT_ORDER = {
+    "TRANSFER_IN": 0,
+    "DEPOSIT": 1,
+    "DIVIDEND": 2,
+    "INTEREST": 3,
+    "SELL": 4,
+    "FEE": 5,
+    "BUY": 6,
+}
+
 
 @dataclass(frozen=True, slots=True)
 class CashMapping:
@@ -160,12 +170,22 @@ def _cash_row(record: CashRecord, mapping: CashMapping, names: Mapping[str, str]
 
 
 def write_csv(rows: list[dict[str, str]], path: Path) -> None:
-    """Write Wealthfolio rows to ``path``."""
+    """Write Wealthfolio rows to ``path`` in cash-safe chronological order."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=COLUMNS)
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(
+            sorted(
+                rows,
+                key=lambda row: (
+                    row["date"],
+                    _ACTIVITY_TYPE_SORT_ORDER.get(
+                        row["activityType"], len(_ACTIVITY_TYPE_SORT_ORDER)
+                    ),
+                ),
+            )
+        )
 
 
 def account_slug(name: str) -> str:

@@ -175,3 +175,35 @@ def test_write_csv_roundtrip(tmp_path: Path) -> None:
         loaded = list(reader)
     assert len(loaded) == len(rows)
     assert loaded[0]["activityType"] == "BUY"
+
+
+def test_write_csv_sorts_by_date_then_cash_safe_activity_order(tmp_path: Path) -> None:
+    rows = [
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-02", "activityType": "BUY"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "FEE"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "INTEREST"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "BUY"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "TRANSFER_IN"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "SELL"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "TAX"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "DIVIDEND"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "WITHDRAWAL"},
+        {**dict.fromkeys(COLUMNS, ""), "date": "2024-01-01", "activityType": "DEPOSIT"},
+    ]
+    out = tmp_path / "wealthfolio.csv"
+
+    write_csv(rows, out)
+
+    loaded = list(csv.DictReader(out.open()))
+    assert [(row["date"], row["activityType"]) for row in loaded] == [
+        ("2024-01-01", "TRANSFER_IN"),
+        ("2024-01-01", "DEPOSIT"),
+        ("2024-01-01", "DIVIDEND"),
+        ("2024-01-01", "INTEREST"),
+        ("2024-01-01", "SELL"),
+        ("2024-01-01", "FEE"),
+        ("2024-01-01", "BUY"),
+        ("2024-01-01", "TAX"),
+        ("2024-01-01", "WITHDRAWAL"),
+        ("2024-01-02", "BUY"),
+    ]
