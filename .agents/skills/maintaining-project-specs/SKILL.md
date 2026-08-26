@@ -1,6 +1,8 @@
 ---
 name: maintaining-project-specs
-description: Use when changing, reviewing, or auditing behavior, data contracts, security boundaries, CLI interfaces, or documented architecture in this repository.
+description: >-
+  Use when changing, reviewing, or auditing behavior, data contracts, security boundaries, CLI
+  interfaces, or documented architecture in this repository.
 ---
 
 # Maintaining Project Specs
