@@ -28,6 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CAPTURES_DIR = PROJECT_ROOT / "captures"
 OUTPUT_DIR = PROJECT_ROOT / "out"
 BROWSER_PROFILE_DIR = PROJECT_ROOT / "browser-profile"
+PRODUCT_SYMBOL_MAP_PATH = Path("product-symbol-map.json")
 
 
 class ConfigError(RuntimeError):
@@ -59,6 +60,7 @@ class RunConfig:
     captures_dir: Path = field(default=CAPTURES_DIR)
     output_dir: Path = field(default=OUTPUT_DIR)
     browser_profile_dir: Path = field(default=BROWSER_PROFILE_DIR)
+    product_symbol_map_path: Path = field(default=PRODUCT_SYMBOL_MAP_PATH)
 
     def require_credentials(self) -> tuple[str, str]:
         """Return (username_ref, password_ref), raising if either is unset."""

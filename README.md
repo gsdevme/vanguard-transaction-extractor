@@ -40,6 +40,21 @@ history and writes `out/vanguard_transactions.csv` (lossless) plus one
 and re-emits the per-account Wealthfolio CSVs — handy for tweaking the mapping
 without re-fetching from Vanguard.
 
+Wealthfolio symbols can be corrected in the root-level
+`product-symbol-map.json`, which maps Vanguard product codes to Yahoo Finance
+symbols:
+
+```json
+{
+  "VUAG.XLON.GB": "VUAA.L",
+  "NGLY.GB": "0P00018XAR.L"
+}
+```
+
+Both `run` and `convert` apply this mapping. Product codes without an entry are
+exported unchanged, and the lossless raw CSV always retains Vanguard's original
+product code.
+
 `uv run vanguard-extract recon` records a human-driven session to `captures/`
 for debugging or rediscovering page structure.
 
