@@ -1,0 +1,156 @@
+"""Map parsed records to Wealthfolio activity-import rows.
+
+Wealthfolio import columns (see https://wealthfolio.app/docs/guide/csv-import/):
+    date, symbol, instrumentType, quantity, activityType, unitPrice, currency,
+    fee, amount, fxRate, subtype, isin, account, comment
+
+Design choices (agreed with the user):
+- Orders are the source of truth for trades; the cash statement's
+  ``Bought …``/``Sold …`` rows are their cash legs and are dropped.
+- Account fees: one FEE per fee (the debit); the offsetting ``Account fee
+  cleared`` and ``Selling … for payment of … fee`` funding rows are dropped.
+- Only completed orders (status 4) are exported; pending orders are skipped.
+- Funds/ETFs carry no clean ticker, so the ISIN goes in the ``isin`` column and
+  ``symbol`` is left blank (Wealthfolio accepts ISIN as a ticker alternative).
+"""
+
+from __future__ import annotations
+
+import csv
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from vanguard_extractor.model import CashRecord, OrderRecord
+
+logger = logging.getLogger("vanguard_extractor.wealthfolio")
+
+COLUMNS = [
+    "date",
+    "symbol",
+    "instrumentType",
+    "quantity",
+    "activityType",
+    "unitPrice",
+    "currency",
+    "fee",
+    "amount",
+    "fxRate",
+    "subtype",
+    "isin",
+    "account",
+    "comment",
+]
+
+STATUS_COMPLETED = 4
+
+
+@dataclass(frozen=True, slots=True)
+class CashMapping:
+    """How a cash narrative maps to Wealthfolio."""
+
+    action: str  # "emit" | "skip" | "unknown"
+    activity_type: str = ""
+    subtype: str = ""
+
+
+def classify_cash(narrative: str) -> CashMapping:
+    """Classify a cash-statement narrative into a Wealthfolio activity."""
+    text = narrative.strip().lower()
+
+    # Cash legs of trades (Orders is source of truth) and fee offsets: drop.
+    if text.startswith(("bought ", "sold ")):
+        return CashMapping("skip")
+    if text == "account fee cleared":
+        return CashMapping("skip")
+    if text.startswith("selling of account investments for payment"):
+        return CashMapping("skip")
+
+    if text == "account fee charged" or text.startswith("account fee for the period"):
+        return CashMapping("emit", "FEE")
+    if "interest" in text:
+        return CashMapping("emit", "INTEREST")
+    if text.startswith("pension transfer in") or text.startswith("transfer in"):
+        return CashMapping("emit", "TRANSFER_IN", "EXTERNAL")
+    if "dividend" in text:
+        return CashMapping("emit", "DIVIDEND")
+    if (
+        text.startswith(("regular deposit", "deposit for"))
+        or "contribution" in text
+        or "tax relief" in text
+    ):
+        return CashMapping("emit", "DEPOSIT")
+
+    return CashMapping("unknown")
+
+
+@dataclass(frozen=True, slots=True)
+class WealthfolioExport:
+    rows: list[dict[str, str]]
+    unmapped_narratives: list[str] = field(default_factory=list)
+
+
+def build_rows(orders: list[OrderRecord], cash: list[CashRecord]) -> WealthfolioExport:
+    """Build Wealthfolio rows from parsed orders and cash records."""
+    rows = [_order_row(o) for o in orders if o.status == STATUS_COMPLETED]
+
+    unmapped: list[str] = []
+    for record in cash:
+        mapping = classify_cash(record.narrative)
+        if mapping.action == "emit":
+            rows.append(_cash_row(record, mapping))
+        elif mapping.action == "unknown":
+            unmapped.append(record.narrative)
+
+    for narrative in dict.fromkeys(unmapped):  # unique, order-preserving
+        logger.warning("unmapped cash narrative (left out of Wealthfolio): %r", narrative)
+
+    return WealthfolioExport(rows=rows, unmapped_narratives=unmapped)
+
+
+def _order_row(order: OrderRecord) -> dict[str, str]:
+    when = order.date_completed or order.date_created
+    return {
+        "date": when.isoformat() if when else "",
+        "symbol": "",
+        "instrumentType": "EQUITY",
+        "quantity": str(order.quantity),
+        "activityType": "BUY" if order.is_buy else "SELL",
+        "unitPrice": str(order.unit_price.amount) if order.unit_price else "",
+        "currency": order.total.currency,
+        "fee": "0",
+        "amount": str(order.total.amount),
+        "fxRate": "",
+        "subtype": "",
+        "isin": order.security.isin or "",
+        "account": order.sub_account_name,
+        "comment": "switch" if order.is_switch else "",
+    }
+
+
+def _cash_row(record: CashRecord, mapping: CashMapping) -> dict[str, str]:
+    return {
+        "date": record.date.isoformat(),
+        "symbol": f"$CASH-{record.amount.currency}",
+        "instrumentType": "",
+        "quantity": "1",
+        "activityType": mapping.activity_type,
+        "unitPrice": "1",
+        "currency": record.amount.currency,
+        "fee": "0",
+        "amount": str(abs(record.amount.amount)),
+        "fxRate": "",
+        "subtype": mapping.subtype,
+        "isin": "",
+        "account": record.sub_account_name,
+        "comment": record.narrative,
+    }
+
+
+def write_csv(rows: list[dict[str, str]], path: Path) -> None:
+    """Write Wealthfolio rows to ``path``."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)

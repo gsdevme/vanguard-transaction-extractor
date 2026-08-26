@@ -1,0 +1,132 @@
+"""Tests for the Wealthfolio exporter mapping."""
+
+from __future__ import annotations
+
+import csv
+import json
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from vanguard_extractor.export.wealthfolio import (
+    COLUMNS,
+    build_rows,
+    classify_cash,
+    write_csv,
+)
+from vanguard_extractor.parse.cash import parse_cash
+from vanguard_extractor.parse.orders import parse_orders
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((FIXTURES / name).read_text())
+    return data
+
+
+@pytest.mark.parametrize(
+    ("narrative", "action", "activity_type"),
+    [
+        ("Cash Account Interest", "emit", "INTEREST"),
+        ("Regular Deposit", "emit", "DEPOSIT"),
+        ("Deposit for Investment Purchases", "emit", "DEPOSIT"),
+        ("Single Personal Pension Contribution", "emit", "DEPOSIT"),
+        ("Pension Contribution Tax Relief", "emit", "DEPOSIT"),
+        ("Pension Transfer In from Example Scheme", "emit", "TRANSFER_IN"),
+        ("Account fee charged", "emit", "FEE"),
+        ("Account Fee for the period 02-Aug-2021 to 01-Nov-2021", "emit", "FEE"),
+        ("Account fee cleared", "skip", ""),
+        ("Selling of account investments for payment of Account Fee", "skip", ""),
+        ("Bought 2.5 Test Fund", "skip", ""),
+        ("Sold 3 Test ETF", "skip", ""),
+        ("Some brand new narrative", "unknown", ""),
+    ],
+)
+def test_classify_cash(narrative: str, action: str, activity_type: str) -> None:
+    mapping = classify_cash(narrative)
+    assert mapping.action == action
+    assert mapping.activity_type == activity_type
+
+
+def test_build_rows_from_fixtures() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+    cash = parse_cash(_load("cash_page1.json"), account_hierarchy_id="001-0000000000")
+
+    export = build_rows(orders, cash)
+    rows = export.rows
+
+    # 3 completed orders (pending skipped) + 4 emitted cash rows (2 bought/sold skipped).
+    activity_types = [r["activityType"] for r in rows]
+    assert activity_types.count("BUY") == 2
+    assert activity_types.count("SELL") == 1
+    assert activity_types.count("INTEREST") == 1
+    assert activity_types.count("DEPOSIT") == 1
+    assert activity_types.count("FEE") == 1
+    assert activity_types.count("TRANSFER_IN") == 1
+    assert not export.unmapped_narratives
+
+
+def test_pending_order_excluded() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+    export = build_rows(orders, [])
+    assert len(export.rows) == 3  # the pending status-1 order is dropped
+
+
+def test_fee_amount_is_positive() -> None:
+    cash = parse_cash(_load("cash_page1.json"), account_hierarchy_id="x")
+    export = build_rows([], cash)
+    fee = next(r for r in export.rows if r["activityType"] == "FEE")
+    assert Decimal(fee["amount"]) == Decimal("2.50")  # abs of -2.50
+    assert fee["symbol"] == "$CASH-GBP"
+
+
+def test_order_row_uses_isin_not_symbol() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+    buy = build_rows(orders, []).rows[0]
+    assert buy["symbol"] == ""
+    assert buy["isin"] == "GB00TEST0001"
+    assert buy["instrumentType"] == "EQUITY"
+
+
+def test_switch_comment() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+    rows = build_rows(orders, []).rows
+    assert any(r["comment"] == "switch" for r in rows)
+
+
+def test_unmapped_narrative_reported() -> None:
+    payload = {
+        "Result": {
+            "Results": [
+                {
+                    "Amount": {"Amount": 5, "Currency": 40},
+                    "Balance": {"Amount": 5, "Currency": 40},
+                    "TransactionDate": "2025-01-01T00:00:00",
+                    "Narrative": "Mysterious new thing",
+                    "SubAccountName": {"Preferred": "ISA"},
+                }
+            ]
+        }
+    }
+    cash = parse_cash(payload, account_hierarchy_id="x")
+    export = build_rows([], cash)
+    assert export.rows == []
+    assert export.unmapped_narratives == ["Mysterious new thing"]
+
+
+def test_write_csv_roundtrip(tmp_path: Path) -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+    rows = build_rows(orders, []).rows
+    out = tmp_path / "wealthfolio.csv"
+
+    write_csv(rows, out)
+
+    with out.open() as fh:
+        reader = csv.DictReader(fh)
+        assert reader.fieldnames == COLUMNS
+        loaded = list(reader)
+    assert len(loaded) == len(rows)
+    assert loaded[0]["activityType"] == "BUY"
