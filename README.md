@@ -3,14 +3,17 @@
 Extract full transaction history from a **Vanguard UK** investor account
 (`vanguardinvestor.co.uk`), which provides no built-in export.
 
-It drives a real browser (Playwright + Chromium), logs in using credentials
+`run` drives a real browser (Playwright + Chromium), logs in using credentials
 from **1Password (`op`)**, pauses for you to complete MFA when prompted, then
-paginates through **all accounts** and their **full history**, capturing pages
-as it goes. Captured pages are parsed into transactions — enriched with
-security identifiers (ISIN, SEDOL, ticker) — and written to:
+paginates the authenticated Vanguard APIs for **all accounts** and their **full history**. It parses
+those in-memory responses into transactions with security identifiers (ISIN, SEDOL, ticker) and
+writes:
 
-- `out/vanguard_transactions.csv` — lossless, everything we captured
-- `out/wealthfolio.csv` — [Wealthfolio](https://wealthfolio.app) activity import
+- `out/vanguard_transactions.csv` — lossless, everything extracted
+- `out/wealthfolio_<account>.csv` — per-account [Wealthfolio](https://wealthfolio.app) imports
+
+The separate `recon` command persists first-party HTML and JSON captures for debugging; `run` does
+not.
 
 > Personal use only, against your own account.
 
@@ -71,7 +74,7 @@ uv run playwright install chromium
 uv run pytest                # tests (run against redacted fixtures, no browser)
 uv run ruff check            # lint
 uv run ruff format --check   # format check
-uv run mypy src              # types
+uv run mypy src tests        # types
 ```
 
 ## Design

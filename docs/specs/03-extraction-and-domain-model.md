@@ -17,9 +17,9 @@ Orders are requested from `/en-GB/Api/Transactions/Orders/Post`; their date fiel
 `YYYY-MM-DDT00:00:00.000`. Orders request all statuses `1` through `13`. Both endpoints default to
 100 results per page.
 
-Pagination stops when a response is empty or the current page reaches the total page count. The
-safety limit is 10,000 pages. `ParseError` reports malformed structures, invalid numbers or dates,
-unknown currencies, and missing pager or results blocks.
+Pagination stops when `Pager.TotalRecords` is zero or `Pager.CurrentPage` reaches
+`Pager.TotalPages`. The safety limit is 10,000 pages. `ParseError` reports malformed structures,
+invalid numbers or dates, unknown currencies, and missing pager or results blocks.
 
 ## Identity and deduplication
 
