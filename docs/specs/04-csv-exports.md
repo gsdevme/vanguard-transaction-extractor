@@ -33,7 +33,7 @@ product code remains), and ISIN remains a separate field. Switches use the comme
 | Narrative classification | Result |
 | --- | --- |
 | Bought or sold cash legs | Skip |
-| `Account fee cleared` credit | DEPOSIT |
+| `Account fee cleared` narrative (regardless of amount) | DEPOSIT |
 | Selling investments for payment of a fee | Skip |
 | Account fee charge | FEE |
 | Interest | INTEREST |
