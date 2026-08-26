@@ -144,16 +144,43 @@ silently dropped.
 - **Browser/auth/navigate**: kept thin; validated by a manual integration run
   (they mostly move bytes to disk, so little needs mocking).
 
-## 7. Open items — pinned during M1 reconnaissance
+## 7. Discovered structure (M1 recon, 2026-08-26)
 
-1. Exact login flow + selectors; MFA challenge markers (for pause/resume).
-2. Whether an internal JSON API backs accounts/transactions/holdings, and its
-   shapes; else DOM selectors.
-3. Verbatim Vanguard transaction-type strings (to finalise §5 table).
-4. Pagination mechanism (page params, infinite scroll, "load more").
-5. Which date is exposed (trade vs settlement) and amount sign convention.
-6. GBP vs GBX (pence) price quoting per fund; normalise to GBP in `model`.
-7. Where identifiers live (transaction rows vs product/holdings pages).
+Two backends power the logged-in site (full detail in the `vanguard-api-map`
+memory):
+
+- **`my.vanguardinvestor.co.uk/web-bff/api/v1/portfolios`** → account list:
+  `accounts[]` (main) + `jisaAccounts[]` (Junior ISAs) + `linkedAccounts[]`,
+  each with `id`, `nickname`, `value.amountCents/currency`, `status`,
+  `recordKeeperId`, capability flags.
+- **`secure.vanguardinvestor.co.uk/en-GB/Api/Transactions/Orders/Post`** →
+  trades (buys/sells/switches), paginated via `Result.Pager`
+  (`ResultsPerPage`=5, `TotalPages`, `TotalRecords`); rows in `Result.Results[]`.
+  Account + page are in the POST **body** (not the URL).
+
+**Transaction (Orders) row**: `Id, InvestmentName, SubAccountName, Type(int),
+Status(int), BuyOrSell(int), ExecutionType(int), IsSwitch(bool),
+Date{Created,Authorised,Completed,Cancelled}, SubAccountHierarchyId`,
+`Amounts.{Value{Amount,Currency}, Quantity, TotalAmount, UnitPrice,
+EstimatedTradingAmount}`, and `Instrument.{ProductId, Name, Isin, Sedol, Cusip,
+CitiCode, Ric, ProductCode, Currency, AssetClass, Sector, Type}`.
+**Identifiers are embedded per transaction** → §M3 enrichment is largely
+unnecessary (fall back to holdings only for funds never traded).
+
+**Enum decode:** `BuyOrSell` 1=Buy, 2=Sell; `IsSwitch`=fund switch; `Status`
+4=Completed, 1=Pending; `Currency` 40=GBP. `Type`(1/2) and `ExecutionType`
+(4/6/7) meanings still to confirm.
+
+### Remaining gaps (need a top-up capture)
+1. **Cash statement** endpoint (dividends, deposits, withdrawals, fees,
+   interest) — the transactions page has this tab; not yet captured.
+2. **Payments** tab endpoint — not captured.
+3. **Junior ISA accounts** (2) — no transactions captured.
+4. **Request POST bodies/headers** — the recorder saved responses only; needed
+   to replicate Orders/Cash pagination directly in M5 (alternatively drive the
+   DOM pager).
+5. Confirm date basis (trade vs settlement — likely `DateCompleted`) and GBP
+   vs GBX per fund.
 
 ## 8. Milestones
 
