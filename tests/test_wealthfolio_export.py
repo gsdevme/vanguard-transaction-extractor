@@ -40,7 +40,7 @@ def _load(name: str) -> dict[str, Any]:
         ("Pension Transfer In from Example Scheme", "emit", "TRANSFER_IN"),
         ("Account fee charged", "emit", "FEE"),
         ("Account Fee for the period 02-Aug-2021 to 01-Nov-2021", "emit", "FEE"),
-        ("Account fee cleared", "skip", ""),
+        ("Account fee cleared", "emit", "DEPOSIT"),
         ("Selling of account investments for payment of Account Fee", "skip", ""),
         ("Bought 2.5 Test Fund", "skip", ""),
         ("Sold 3 Test ETF", "skip", ""),
@@ -83,6 +83,37 @@ def test_fee_amount_is_positive() -> None:
     fee = next(r for r in export.rows if r["activityType"] == "FEE")
     assert Decimal(fee["amount"]) == Decimal("2.50")  # abs of -2.50
     assert fee["symbol"] == "$CASH-GBP"
+
+
+def test_externally_cleared_fee_has_zero_net_cash_impact() -> None:
+    payload = {
+        "Result": {
+            "Results": [
+                {
+                    "Amount": {"Amount": -23.59, "Currency": 40},
+                    "Balance": {"Amount": 6_171.96, "Currency": 40},
+                    "TransactionDate": "2025-11-17T00:00:00",
+                    "Narrative": "Account fee charged",
+                    "SubAccountName": {"Preferred": "Pension"},
+                },
+                {
+                    "Amount": {"Amount": 23.59, "Currency": 40},
+                    "Balance": {"Amount": 6_195.55, "Currency": 40},
+                    "TransactionDate": "2025-11-17T00:00:00",
+                    "Narrative": "Account fee cleared",
+                    "SubAccountName": {"Preferred": "Pension"},
+                },
+            ]
+        }
+    }
+    cash = parse_cash(payload, account_hierarchy_id="x")
+
+    rows = build_rows([], cash).rows
+
+    assert [(row["activityType"], Decimal(row["amount"])) for row in rows] == [
+        ("FEE", Decimal("23.59")),
+        ("DEPOSIT", Decimal("23.59")),
+    ]
 
 
 def test_order_row_uses_product_code_symbol_with_isin() -> None:

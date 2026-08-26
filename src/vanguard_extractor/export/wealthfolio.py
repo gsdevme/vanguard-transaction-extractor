@@ -7,8 +7,9 @@ Wealthfolio import columns (see https://wealthfolio.app/docs/guide/csv-import/):
 Design choices (agreed with the user):
 - Orders are the source of truth for trades; the cash statement's
   ``Bought …``/``Sold …`` rows are their cash legs and are dropped.
-- Account fees: one FEE per fee (the debit); the offsetting ``Account fee
-  cleared`` and ``Selling … for payment of … fee`` funding rows are dropped.
+- Account fees: one FEE per fee (the debit). An ``Account fee cleared`` credit
+  is external funding and becomes a DEPOSIT; ``Selling … for payment of …
+  fee`` is dropped because its completed order is the source of truth.
 - Only completed orders (status 4) are exported; pending orders are skipped.
 - Funds/ETFs carry no clean ticker, so the ISIN goes in the ``isin`` column and
   ``symbol`` is left blank (Wealthfolio accepts ISIN as a ticker alternative).
@@ -70,11 +71,11 @@ def classify_cash(narrative: str) -> CashMapping:
     """Classify a cash-statement narrative into a Wealthfolio activity."""
     text = narrative.strip().lower()
 
-    # Cash legs of trades (Orders is source of truth) and fee offsets: drop.
+    # Cash legs of trades (Orders is source of truth): drop.
     if text.startswith(("bought ", "sold ")):
         return CashMapping("skip")
     if text == "account fee cleared":
-        return CashMapping("skip")
+        return CashMapping("emit", "DEPOSIT")
     if text.startswith("selling of account investments for payment"):
         return CashMapping("skip")
 
