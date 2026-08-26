@@ -76,6 +76,6 @@ uv run mypy src              # types
 
 ## Design
 
-See the approved plan and the design spec under `docs/`. Core principle:
-**capture is decoupled from parsing** — the browser only writes raw captures to
-disk; pure, tested parsers read from disk.
+The current project specifications live in [`docs/specs/`](docs/specs/README.md). They describe
+the supported architecture and behavior and are reconciled against source and tests as the project
+changes. Earlier design notes under `docs/superpowers/` are retained as historical context.
