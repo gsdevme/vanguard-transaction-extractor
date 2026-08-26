@@ -74,6 +74,8 @@ class ManifestEntry:
     content_type: str
     url: str
     file: str
+    request_body: str | None = None
+    """POST payload (account/page params for the transaction endpoints)."""
 
 
 class CaptureRecorder:
@@ -115,6 +117,7 @@ class CaptureRecorder:
                 content_type=content_type,
                 url=response.url,
                 file=name,
+                request_body=response.request.post_data,
             )
         )
         logger.info("captured %s %s -> %s", response.request.method, response.url, name)
