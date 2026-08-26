@@ -1,0 +1,56 @@
+{
+  "Result": {
+    "Pager": {
+      "CurrentPage": 1,
+      "MaximumRow": 6,
+      "MinimumRow": 1,
+      "ResultsPerPage": 20,
+      "TotalPages": 1,
+      "TotalRecords": 6
+    },
+    "Results": [
+      {
+        "Amount": { "Amount": 1.23, "Currency": 40 },
+        "Balance": { "Amount": 101.23, "Currency": 40 },
+        "TransactionDate": "2025-06-30T00:00:00",
+        "Narrative": "Cash Account Interest",
+        "SubAccountName": { "Preferred": "Stocks and Shares ISA", "Short": "ISA" }
+      },
+      {
+        "Amount": { "Amount": 100.00, "Currency": 40 },
+        "Balance": { "Amount": 100.00, "Currency": 40 },
+        "TransactionDate": "2025-06-01T00:00:00",
+        "Narrative": "Regular Deposit",
+        "SubAccountName": { "Preferred": "Stocks and Shares ISA", "Short": "ISA" }
+      },
+      {
+        "Amount": { "Amount": -2.50, "Currency": 40 },
+        "Balance": { "Amount": 98.73, "Currency": 40 },
+        "TransactionDate": "2025-05-15T00:00:00",
+        "Narrative": "Account fee charged",
+        "SubAccountName": { "Preferred": "Stocks and Shares ISA", "Short": "ISA" }
+      },
+      {
+        "Amount": { "Amount": 5000.00, "Currency": 40 },
+        "Balance": { "Amount": 5098.73, "Currency": 40 },
+        "TransactionDate": "2025-04-10T00:00:00",
+        "Narrative": "Pension Transfer In from Example Pension Scheme",
+        "SubAccountName": { "Preferred": "Personal Pension", "Short": "SIPP" }
+      },
+      {
+        "Amount": { "Amount": -500.00, "Currency": 40 },
+        "Balance": { "Amount": 0.00, "Currency": 40 },
+        "TransactionDate": "2025-04-05T00:00:00",
+        "Narrative": "Bought 2.5 Test Global All Cap Fund - Accumulation",
+        "SubAccountName": { "Preferred": "Stocks and Shares ISA", "Short": "ISA" }
+      },
+      {
+        "Amount": { "Amount": 190.50, "Currency": 40 },
+        "Balance": { "Amount": 190.50, "Currency": 40 },
+        "TransactionDate": "2025-03-04T00:00:00",
+        "Narrative": "Sold 3 Test S&P 500 ETF (TSPX)",
+        "SubAccountName": { "Preferred": "Stocks and Shares ISA", "Short": "ISA" }
+      }
+    ]
+  }
+}
