@@ -80,6 +80,24 @@ class OrderRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class SubAccount:
+    hierarchy_id: str  # "000-..." — used by the transaction endpoints
+    sub_account_id: str
+    type: str
+    preferred_name: str
+    inception_date: date | None
+    homepage_url: str
+
+
+@dataclass(frozen=True, slots=True)
+class AccountInfo:
+    account_id: str  # "VG..."
+    hierarchy_id: str  # "001-..." — account-level id
+    role_type: int
+    sub_accounts: list[SubAccount]
+
+
+@dataclass(frozen=True, slots=True)
 class CashRecord:
     """A cash-statement entry, classified downstream by ``narrative``."""
 
