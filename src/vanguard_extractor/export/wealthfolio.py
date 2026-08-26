@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -90,15 +91,21 @@ class WealthfolioExport:
     unmapped_narratives: list[str] = field(default_factory=list)
 
 
-def build_rows(orders: list[OrderRecord], cash: list[CashRecord]) -> WealthfolioExport:
+def build_rows(
+    orders: list[OrderRecord],
+    cash: list[CashRecord],
+    *,
+    account_names: Mapping[str, str] | None = None,
+) -> WealthfolioExport:
     """Build Wealthfolio rows from parsed orders and cash records."""
-    rows = [_order_row(o) for o in orders if o.status == STATUS_COMPLETED]
+    names = account_names or {}
+    rows = [_order_row(o, names) for o in orders if o.status == STATUS_COMPLETED]
 
     unmapped: list[str] = []
     for record in cash:
         mapping = classify_cash(record.narrative)
         if mapping.action == "emit":
-            rows.append(_cash_row(record, mapping))
+            rows.append(_cash_row(record, mapping, names))
         elif mapping.action == "unknown":
             unmapped.append(record.narrative)
 
@@ -108,8 +115,9 @@ def build_rows(orders: list[OrderRecord], cash: list[CashRecord]) -> Wealthfolio
     return WealthfolioExport(rows=rows, unmapped_narratives=unmapped)
 
 
-def _order_row(order: OrderRecord) -> dict[str, str]:
+def _order_row(order: OrderRecord, names: Mapping[str, str]) -> dict[str, str]:
     when = order.date_completed or order.date_created
+    account = names.get(order.sub_account_hierarchy_id) or order.sub_account_name
     return {
         "date": when.isoformat() if when else "",
         "symbol": "",
@@ -123,12 +131,13 @@ def _order_row(order: OrderRecord) -> dict[str, str]:
         "fxRate": "",
         "subtype": "",
         "isin": order.security.isin or "",
-        "account": order.sub_account_name,
+        "account": account,
         "comment": "switch" if order.is_switch else "",
     }
 
 
-def _cash_row(record: CashRecord, mapping: CashMapping) -> dict[str, str]:
+def _cash_row(record: CashRecord, mapping: CashMapping, names: Mapping[str, str]) -> dict[str, str]:
+    account = names.get(record.account_hierarchy_id) or record.sub_account_name
     return {
         "date": record.date.isoformat(),
         "symbol": f"$CASH-{record.amount.currency}",
@@ -142,7 +151,7 @@ def _cash_row(record: CashRecord, mapping: CashMapping) -> dict[str, str]:
         "fxRate": "",
         "subtype": mapping.subtype,
         "isin": "",
-        "account": record.sub_account_name,
+        "account": account,
         "comment": record.narrative,
     }
 

@@ -32,19 +32,26 @@ def extract_all(
     *,
     to_date: date | None = None,
     per_page: int = 100,
-) -> tuple[list[OrderRecord], list[CashRecord]]:
-    """Return all orders and cash records across every sub-account."""
+) -> tuple[list[OrderRecord], list[CashRecord], dict[str, str]]:
+    """Return all orders, cash records, and a hierarchy-id -> account-name map.
+
+    The name map (canonical sub-account names) lets exporters label orders and
+    cash consistently, so each account appears once rather than under the
+    differing names the two endpoints use.
+    """
     to = to_date or date.today()
     accounts = parse_accounts(api.load_static_transactions())
 
     orders_by_id: dict[int, OrderRecord] = {}
     cash: list[CashRecord] = []
     seen_cash: set[tuple[Any, ...]] = set()
+    account_names: dict[str, str] = {}
 
     for account in accounts:
         for sub in account.sub_accounts:
             hierarchy_id = sub.hierarchy_id
             from_date = sub.inception_date or _EARLIEST
+            account_names[hierarchy_id] = sub.preferred_name.strip()
             logger.info("extracting %s (%s) from %s", sub.preferred_name, hierarchy_id, from_date)
 
             for payload in _collect(api, ORDERS_PATH, hierarchy_id, from_date, to, per_page):
@@ -65,7 +72,7 @@ def extract_all(
                         cash.append(record)
 
     logger.info("extracted %d orders, %d cash records", len(orders_by_id), len(cash))
-    return list(orders_by_id.values()), cash
+    return list(orders_by_id.values()), cash, account_names
 
 
 def _collect(

@@ -97,6 +97,19 @@ def test_switch_comment() -> None:
     assert any(r["comment"] == "switch" for r in rows)
 
 
+def test_account_names_override() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+    cash = parse_cash(_load("cash_page1.json"), account_hierarchy_id="000-0000000001")
+    names = {"000-0000000001": "Canonical ISA", "000-0000000002": "Canonical Pension"}
+
+    rows = build_rows(orders, cash, account_names=names).rows
+
+    accounts = {r["account"] for r in rows}
+    # Orders map by sub_account_hierarchy_id; cash by its account_hierarchy_id.
+    assert accounts <= {"Canonical ISA", "Canonical Pension"}
+    assert "Canonical ISA" in accounts
+
+
 def test_unmapped_narrative_reported() -> None:
     payload = {
         "Result": {

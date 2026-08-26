@@ -36,7 +36,7 @@ class FakeApi:
 def test_extract_all_aggregates_and_dedupes() -> None:
     api = FakeApi()
 
-    orders, cash = extract_all(api, per_page=100)
+    orders, cash, account_names = extract_all(api, per_page=100)
 
     # Two sub-accounts in the fixture, each served the same fixture page.
     # Orders dedupe by id -> 4 unique; cash dedupe by key per hierarchy -> 12 (6 x 2 accounts).
@@ -44,6 +44,11 @@ def test_extract_all_aggregates_and_dedupes() -> None:
     assert len(cash) == 12
     # Queried each sub-account's hierarchy id (000-...).
     assert set(api.calls) == {"000-0000000002", "000-0000000004"}
+    # Canonical account names keyed by sub-account hierarchy id.
+    assert account_names == {
+        "000-0000000002": "Stocks and Shares ISA",
+        "000-0000000004": "Junior ISA",
+    }
 
 
 def test_extract_all_queries_from_inception() -> None:
@@ -55,6 +60,7 @@ def test_extract_all_queries_from_inception() -> None:
             return super().post_json(path, body)
 
     extract_all(RecordingApi())
+    assert captured  # sanity: requests were issued
 
     isa_orders = next(
         b

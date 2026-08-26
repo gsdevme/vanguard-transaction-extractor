@@ -7,6 +7,7 @@ A single file with a ``kind`` discriminator and the union of order/cash fields
 from __future__ import annotations
 
 import csv
+from collections.abc import Mapping
 from pathlib import Path
 
 from vanguard_extractor.model import CashRecord, Money, OrderRecord
@@ -42,11 +43,11 @@ def _amount(money: Money | None) -> str:
     return str(money.amount) if money else ""
 
 
-def _order_row(order: OrderRecord) -> dict[str, str]:
+def _order_row(order: OrderRecord, names: Mapping[str, str]) -> dict[str, str]:
     return {
         "kind": "order",
         "date": order.date_completed.isoformat() if order.date_completed else "",
-        "account": order.sub_account_name,
+        "account": names.get(order.sub_account_hierarchy_id) or order.sub_account_name,
         "account_hierarchy_id": order.sub_account_hierarchy_id,
         "direction": "BUY" if order.is_buy else "SELL",
         "is_switch": str(order.is_switch),
@@ -70,13 +71,13 @@ def _order_row(order: OrderRecord) -> dict[str, str]:
     }
 
 
-def _cash_row(record: CashRecord) -> dict[str, str]:
+def _cash_row(record: CashRecord, names: Mapping[str, str]) -> dict[str, str]:
     row = dict.fromkeys(COLUMNS, "")
     row.update(
         {
             "kind": "cash",
             "date": record.date.isoformat(),
-            "account": record.sub_account_name,
+            "account": names.get(record.account_hierarchy_id) or record.sub_account_name,
             "account_hierarchy_id": record.account_hierarchy_id,
             "description": record.narrative,
             "amount": str(record.amount.amount),
@@ -87,9 +88,15 @@ def _cash_row(record: CashRecord) -> dict[str, str]:
     return row
 
 
-def build_rows(orders: list[OrderRecord], cash: list[CashRecord]) -> list[dict[str, str]]:
+def build_rows(
+    orders: list[OrderRecord],
+    cash: list[CashRecord],
+    *,
+    account_names: Mapping[str, str] | None = None,
+) -> list[dict[str, str]]:
     """Build the lossless rows (orders first, then cash)."""
-    return [_order_row(o) for o in orders] + [_cash_row(c) for c in cash]
+    names = account_names or {}
+    return [_order_row(o, names) for o in orders] + [_cash_row(c, names) for c in cash]
 
 
 def write_csv(rows: list[dict[str, str]], path: Path) -> None:

@@ -81,7 +81,7 @@ def _run_extraction(config: RunConfig) -> int:
         with browser_session(config) as context:
             page = context.pages[0] if context.pages else context.new_page()
             ensure_authenticated(page, provider)
-            orders, cash = extract_all(SecureApi(page))
+            orders, cash, account_names = extract_all(SecureApi(page))
     except AuthError as exc:
         logger.error("%s", exc)
         return 3
@@ -90,8 +90,8 @@ def _run_extraction(config: RunConfig) -> int:
     raw_path = config.output_dir / "vanguard_transactions.csv"
     wealthfolio_path = config.output_dir / "wealthfolio.csv"
 
-    raw_csv.write_csv(raw_csv.build_rows(orders, cash), raw_path)
-    export = wealthfolio.build_rows(orders, cash)
+    raw_csv.write_csv(raw_csv.build_rows(orders, cash, account_names=account_names), raw_path)
+    export = wealthfolio.build_rows(orders, cash, account_names=account_names)
     wealthfolio.write_csv(export.rows, wealthfolio_path)
 
     logger.info(
