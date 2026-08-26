@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
+
 import pytest
 
 from vanguard_extractor.config import (
@@ -11,6 +14,7 @@ from vanguard_extractor.config import (
     RunConfig,
     load_run_config,
 )
+from vanguard_extractor.export.wealthfolio import load_product_symbol_map
 
 
 def test_load_run_config_reads_references_from_env() -> None:
@@ -45,6 +49,19 @@ def test_load_run_config_without_required_credentials() -> None:
 
     assert config.op_username_ref is None
     assert config.op_password_ref is None
+
+
+def test_default_product_symbol_map_is_loaded_from_working_directory(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("product-symbol-map.json").write_text('{"VUAG.XLON.GB": "0P00018XAR.L"}', encoding="utf-8")
+
+    config = load_run_config(env={}, require_credentials=False)
+
+    assert load_product_symbol_map(config.product_symbol_map_path) == {
+        "VUAG.XLON.GB": "0P00018XAR.L"
+    }
 
 
 def test_require_credentials_raises_when_unset() -> None:

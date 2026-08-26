@@ -12,9 +12,11 @@ import pytest
 
 from vanguard_extractor.export.wealthfolio import (
     COLUMNS,
+    ProductSymbolMapError,
     account_slug,
     build_rows,
     classify_cash,
+    load_product_symbol_map,
     write_csv,
     write_csv_per_account,
 )
@@ -122,6 +124,51 @@ def test_order_row_uses_product_code_symbol_with_isin() -> None:
     assert buy["symbol"] == "TGAC"  # ProductCode as the ticker-like symbol
     assert buy["isin"] == "GB00TEST0001"
     assert buy["instrumentType"] == "EQUITY"
+
+
+def test_order_row_uses_mapped_product_symbol() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+
+    buy = build_rows(orders, [], product_symbol_map={"TGAC": "TGAC.L"}).rows[0]
+
+    assert buy["symbol"] == "TGAC.L"
+
+
+def test_order_row_keeps_unmapped_product_code() -> None:
+    orders = parse_orders(_load("orders_page1.json"))
+
+    buy = build_rows(orders, [], product_symbol_map={"OTHER": "OTHER.L"}).rows[0]
+
+    assert buy["symbol"] == "TGAC"
+
+
+def test_load_product_symbol_map_returns_empty_mapping_when_missing(tmp_path: Path) -> None:
+    assert load_product_symbol_map(tmp_path / "missing.json") == {}
+
+
+def test_load_product_symbol_map_reads_string_pairs(tmp_path: Path) -> None:
+    path = tmp_path / "product-symbol-map.json"
+    path.write_text('{"VUAG.XLON.GB": "0P00018XAR.L"}', encoding="utf-8")
+
+    assert load_product_symbol_map(path) == {"VUAG.XLON.GB": "0P00018XAR.L"}
+
+
+@pytest.mark.parametrize(
+    "contents",
+    [
+        "not json",
+        "[]",
+        '{"": "ABC.L"}',
+        '{"VUAG.XLON.GB": ""}',
+        '{"VUAG.XLON.GB": 123}',
+    ],
+)
+def test_load_product_symbol_map_rejects_invalid_content(tmp_path: Path, contents: str) -> None:
+    path = tmp_path / "product-symbol-map.json"
+    path.write_text(contents, encoding="utf-8")
+
+    with pytest.raises(ProductSymbolMapError, match="product symbol mapping"):
+        load_product_symbol_map(path)
 
 
 def test_switch_comment() -> None:

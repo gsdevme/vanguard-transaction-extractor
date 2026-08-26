@@ -11,13 +11,14 @@ Design choices (agreed with the user):
   is external funding and becomes a DEPOSIT; ``Selling … for payment of …
   fee`` is dropped because its completed order is the source of truth.
 - Only completed orders (status 4) are exported; pending orders are skipped.
-- Funds/ETFs carry no clean ticker, so the ISIN goes in the ``isin`` column and
-  ``symbol`` is left blank (Wealthfolio accepts ISIN as a ticker alternative).
+- Order symbols use the root product-symbol map when present and otherwise
+  retain Vanguard's ProductCode. The canonical identifier remains in ``isin``.
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import logging
 import re
 from collections.abc import Mapping
@@ -56,6 +57,39 @@ _ACTIVITY_TYPE_SORT_ORDER = {
     "FEE": 5,
     "BUY": 6,
 }
+
+
+class ProductSymbolMapError(ValueError):
+    """Raised when the product-symbol mapping file is unusable."""
+
+
+def load_product_symbol_map(path: Path) -> dict[str, str]:
+    """Load a Vanguard product-code to Yahoo-symbol mapping from JSON."""
+    try:
+        raw: object = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProductSymbolMapError(
+            f"cannot load product symbol mapping from {path}: {exc}"
+        ) from exc
+
+    if not isinstance(raw, dict):
+        raise ProductSymbolMapError(f"product symbol mapping in {path} must be a JSON object")
+
+    mapping: dict[str, str] = {}
+    for product_code, symbol in raw.items():
+        if (
+            not isinstance(product_code, str)
+            or not product_code.strip()
+            or not isinstance(symbol, str)
+            or not symbol.strip()
+        ):
+            raise ProductSymbolMapError(
+                f"product symbol mapping in {path} must contain non-empty string pairs"
+            )
+        mapping[product_code] = symbol
+    return mapping
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,10 +142,12 @@ def build_rows(
     cash: list[CashRecord],
     *,
     account_names: Mapping[str, str] | None = None,
+    product_symbol_map: Mapping[str, str] | None = None,
 ) -> WealthfolioExport:
     """Build Wealthfolio rows from parsed orders and cash records."""
     names = account_names or {}
-    rows = [_order_row(o, names) for o in orders if o.status == STATUS_COMPLETED]
+    symbols = product_symbol_map or {}
+    rows = [_order_row(o, names, symbols) for o in orders if o.status == STATUS_COMPLETED]
 
     unmapped: list[str] = []
     for record in cash:
@@ -127,14 +163,15 @@ def build_rows(
     return WealthfolioExport(rows=rows, unmapped_narratives=unmapped)
 
 
-def _order_row(order: OrderRecord, names: Mapping[str, str]) -> dict[str, str]:
+def _order_row(
+    order: OrderRecord, names: Mapping[str, str], product_symbol_map: Mapping[str, str]
+) -> dict[str, str]:
     when = order.date_completed or order.date_created
     account = names.get(order.sub_account_hierarchy_id) or order.sub_account_name
+    product_code = order.security.product_code or ""
     return {
         "date": when.isoformat() if when else "",
-        # ProductCode is the most ticker-like identifier Vanguard exposes; the
-        # ISIN column below still carries the canonical identifier.
-        "symbol": order.security.product_code or "",
+        "symbol": product_symbol_map.get(product_code, product_code),
         "instrumentType": "EQUITY",
         "quantity": str(order.quantity),
         "activityType": "BUY" if order.is_buy else "SELL",

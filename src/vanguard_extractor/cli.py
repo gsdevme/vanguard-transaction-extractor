@@ -79,11 +79,19 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "run":
         config = load_run_config(headless=args.headless, require_credentials=False)
-        return _run_extraction(config)
+        try:
+            return _run_extraction(config)
+        except wealthfolio.ProductSymbolMapError as exc:
+            logger.error("%s", exc)
+            return 2
 
     if args.command == "convert":
         config = load_run_config(headless=args.headless, require_credentials=False)
-        return _run_convert(config, args.input)
+        try:
+            return _run_convert(config, args.input)
+        except wealthfolio.ProductSymbolMapError as exc:
+            logger.error("%s", exc)
+            return 2
 
     return 2
 
@@ -94,7 +102,13 @@ def _write_wealthfolio(
     cash: list[CashRecord],
     account_names: dict[str, str] | None,
 ) -> None:
-    export = wealthfolio.build_rows(orders, cash, account_names=account_names)
+    product_symbol_map = wealthfolio.load_product_symbol_map(config.product_symbol_map_path)
+    export = wealthfolio.build_rows(
+        orders,
+        cash,
+        account_names=account_names,
+        product_symbol_map=product_symbol_map,
+    )
     for path in wealthfolio.write_csv_per_account(export.rows, config.output_dir):
         logger.info("wrote %s", path)
     if export.unmapped_narratives:
