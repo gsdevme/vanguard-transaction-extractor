@@ -121,7 +121,9 @@ def _order_row(order: OrderRecord, names: Mapping[str, str]) -> dict[str, str]:
     account = names.get(order.sub_account_hierarchy_id) or order.sub_account_name
     return {
         "date": when.isoformat() if when else "",
-        "symbol": "",
+        # ProductCode is the most ticker-like identifier Vanguard exposes; the
+        # ISIN column below still carries the canonical identifier.
+        "symbol": order.security.product_code or "",
         "instrumentType": "EQUITY",
         "quantity": str(order.quantity),
         "activityType": "BUY" if order.is_buy else "SELL",

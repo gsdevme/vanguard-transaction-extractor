@@ -85,10 +85,10 @@ def test_fee_amount_is_positive() -> None:
     assert fee["symbol"] == "$CASH-GBP"
 
 
-def test_order_row_uses_isin_not_symbol() -> None:
+def test_order_row_uses_product_code_symbol_with_isin() -> None:
     orders = parse_orders(_load("orders_page1.json"))
     buy = build_rows(orders, []).rows[0]
-    assert buy["symbol"] == ""
+    assert buy["symbol"] == "TGAC"  # ProductCode as the ticker-like symbol
     assert buy["isin"] == "GB00TEST0001"
     assert buy["instrumentType"] == "EQUITY"
 
