@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -163,3 +164,26 @@ def write_csv(rows: list[dict[str, str]], path: Path) -> None:
         writer = csv.DictWriter(fh, fieldnames=COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def account_slug(name: str) -> str:
+    """Filesystem-safe slug for an account name (for per-account filenames)."""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug or "account"
+
+
+def write_csv_per_account(
+    rows: list[dict[str, str]], out_dir: Path, *, prefix: str = "wealthfolio"
+) -> list[Path]:
+    """Write one Wealthfolio CSV per account; returns the paths written."""
+    by_account: dict[str, list[dict[str, str]]] = {}
+    for row in rows:
+        by_account.setdefault(row["account"], []).append(row)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    for account, account_rows in by_account.items():
+        path = out_dir / f"{prefix}_{account_slug(account)}.csv"
+        write_csv(account_rows, path)
+        paths.append(path)
+    return paths

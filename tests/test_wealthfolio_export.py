@@ -12,9 +12,11 @@ import pytest
 
 from vanguard_extractor.export.wealthfolio import (
     COLUMNS,
+    account_slug,
     build_rows,
     classify_cash,
     write_csv,
+    write_csv_per_account,
 )
 from vanguard_extractor.parse.cash import parse_cash
 from vanguard_extractor.parse.orders import parse_orders
@@ -128,6 +130,36 @@ def test_unmapped_narrative_reported() -> None:
     export = build_rows([], cash)
     assert export.rows == []
     assert export.unmapped_narratives == ["Mysterious new thing"]
+
+
+@pytest.mark.parametrize(
+    ("name", "slug"),
+    [
+        ("Pension Pre\u2011retirement", "pension-pre-retirement"),  # U+2011 non-breaking hyphen
+        ("Iona's Junior ISA", "iona-s-junior-isa"),
+        ("ISA", "isa"),
+        ("", "account"),
+    ],
+)
+def test_account_slug(name: str, slug: str) -> None:
+    assert account_slug(name) == slug
+
+
+def test_write_csv_per_account_splits_by_account(tmp_path: Path) -> None:
+    rows = [
+        {**dict.fromkeys(COLUMNS, ""), "account": "Pension", "activityType": "BUY"},
+        {**dict.fromkeys(COLUMNS, ""), "account": "Pension", "activityType": "FEE"},
+        {**dict.fromkeys(COLUMNS, ""), "account": "Junior ISA", "activityType": "DEPOSIT"},
+    ]
+
+    paths = write_csv_per_account(rows, tmp_path)
+
+    names = sorted(p.name for p in paths)
+    assert names == ["wealthfolio_junior-isa.csv", "wealthfolio_pension.csv"]
+
+    pension = list(csv.DictReader((tmp_path / "wealthfolio_pension.csv").open()))
+    assert len(pension) == 2
+    assert {r["activityType"] for r in pension} == {"BUY", "FEE"}
 
 
 def test_write_csv_roundtrip(tmp_path: Path) -> None:
