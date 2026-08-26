@@ -25,12 +25,20 @@ cp .env.example .env                  # then edit VANGUARD_OP_* refs
 
 # Extract everything:
 uv run vanguard-extract run
+
+# Rebuild the Wealthfolio CSVs from an existing raw export (no browser):
+uv run vanguard-extract convert
 ```
 
 `run` opens Chrome (reusing a persistent profile so you rarely re-login), and
 when a login is needed it auto-fills your credentials from 1Password and waits
 for you to complete MFA in the window. It then paginates all accounts' full
-history and writes `out/vanguard_transactions.csv` and `out/wealthfolio.csv`.
+history and writes `out/vanguard_transactions.csv` (lossless) plus one
+`out/wealthfolio_<account>.csv` per account.
+
+`convert` reads an existing `out/vanguard_transactions.csv` (or `--input PATH`)
+and re-emits the per-account Wealthfolio CSVs — handy for tweaking the mapping
+without re-fetching from Vanguard.
 
 `uv run vanguard-extract recon` records a human-driven session to `captures/`
 for debugging or rediscovering page structure.
