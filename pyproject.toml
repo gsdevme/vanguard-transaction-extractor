@@ -1,0 +1,57 @@
+[project]
+name = "vanguard-transaction-extractor"
+version = "0.1.0"
+description = "Extract transaction history from a Vanguard UK investor account into CSV (incl. a Wealthfolio import format)."
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+dependencies = [
+    "playwright>=1.49",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+vanguard-extract = "vanguard_extractor.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vanguard_extractor"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",  # pycodestyle + pyflakes
+    "I",            # isort
+    "N",            # pep8-naming
+    "UP",           # pyupgrade
+    "B",            # flake8-bugbear
+    "SIM",          # flake8-simplify
+    "C4",           # flake8-comprehensions
+    "PTH",          # flake8-use-pathlib
+    "RUF",          # ruff-specific
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests"]
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

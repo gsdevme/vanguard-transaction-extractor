@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# uv
+# (uv.lock IS committed)
+
+# Runtime secrets / captured data (never commit real account data)
+captures/
+out/
+browser-profile/
+*.env
+.env
