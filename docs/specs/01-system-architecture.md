@@ -2,8 +2,9 @@
 
 ## Purpose and scope
 
-Vanguard Transaction Extractor is a personal Vanguard UK extractor. It emits a lossless raw CSV
-and per-account Wealthfolio imports from the transaction history of the user's own account.
+Vanguard Transaction Extractor is a personal Vanguard UK extractor. It emits a canonical raw CSV
+containing the fields represented by its schema and per-account Wealthfolio imports from the
+transaction history of the user's own account.
 
 ## Runtime flows
 

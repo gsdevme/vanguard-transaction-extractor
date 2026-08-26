@@ -17,9 +17,14 @@ Orders are requested from `/en-GB/Api/Transactions/Orders/Post`; their date fiel
 `YYYY-MM-DDT00:00:00.000`. Orders request all statuses `1` through `13`. Both endpoints default to
 100 results per page.
 
-Pagination stops when `Pager.TotalRecords` is zero or `Pager.CurrentPage` reaches
-`Pager.TotalPages`. The safety limit is 10,000 pages. `ParseError` reports malformed structures,
-invalid numbers or dates, unknown currencies, and missing pager or results blocks.
+Pagination stops when `Pager.TotalRecords` is zero or the locally requested page number reaches or
+exceeds `Pager.TotalPages`. The safety limit is 10,000 pages.
+
+`ParseError` normalizes missing response envelopes, results, or pager structure. It also normalizes
+malformed order or cash row access caught by the parser wrappers; invalid decimals, dates, or
+currencies; and pagination safety guard failures. Malformed required account fields and invalid
+pager value types are not uniformly normalized and may instead raise native `KeyError` or
+`TypeError`.
 
 ## Identity and deduplication
 

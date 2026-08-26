@@ -9,7 +9,7 @@ paginates the authenticated Vanguard APIs for **all accounts** and their **full 
 those in-memory responses into transactions with security identifiers (ISIN, SEDOL, ticker) and
 writes:
 
-- `out/vanguard_transactions.csv` — lossless, everything extracted
+- `out/vanguard_transactions.csv` — canonical raw export of the fields represented by its schema
 - `out/wealthfolio_<account>.csv` — per-account [Wealthfolio](https://wealthfolio.app) imports
 
 The separate `recon` command persists first-party HTML and JSON captures for debugging; `run` does
@@ -26,7 +26,7 @@ uv run playwright install chromium   # first time only
 # Configure 1Password secret references (op:// notation):
 cp .env.example .env                  # then edit VANGUARD_OP_* refs
 
-# Extract everything:
+# Extract the full supported history:
 uv run vanguard-extract run
 
 # Rebuild the Wealthfolio CSVs from an existing raw export (no browser):
@@ -36,7 +36,7 @@ uv run vanguard-extract convert
 `run` opens Chrome (reusing a persistent profile so you rarely re-login), and
 when a login is needed it auto-fills your credentials from 1Password and waits
 for you to complete MFA in the window. It then paginates all accounts' full
-history and writes `out/vanguard_transactions.csv` (lossless) plus one
+history and writes the canonical `out/vanguard_transactions.csv` raw export plus one
 `out/wealthfolio_<account>.csv` per account.
 
 `convert` reads an existing `out/vanguard_transactions.csv` (or `--input PATH`)
@@ -55,7 +55,7 @@ symbols:
 ```
 
 Both `run` and `convert` apply this mapping. Product codes without an entry are
-exported unchanged, and the lossless raw CSV always retains Vanguard's original
+exported unchanged, and the canonical raw CSV always retains Vanguard's original
 product code.
 
 `uv run vanguard-extract recon` records a human-driven session to `captures/`

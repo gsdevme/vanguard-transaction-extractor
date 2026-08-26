@@ -1,6 +1,6 @@
 # CSV Exports
 
-## Lossless raw CSV
+## Canonical raw CSV
 
 The raw CSV uses this exact 23-column order from `raw_csv.COLUMNS`:
 
@@ -11,9 +11,13 @@ product_code, date_created, order_id
 ```
 
 `kind` distinguishes `order` from `cash`. Fields not applicable to that kind are blank. Cash
-amounts remain signed, account names are normalized from discovery when available, and the raw CSV
-supports round-trip reconstruction. `convert` rebuilds typed records from it and rejects unknown
-`kind` values.
+amounts remain signed, and account names are normalized from discovery when available. The schema
+does not store `Instrument.Name` separately from `InvestmentName`: `description` stores
+`InvestmentName`, and reconstruction uses it for both `OrderRecord.investment_name` and
+`Security.name`.
+
+`convert` reconstructs typed records from the canonical raw CSV, rebuilds the Wealthfolio exports
+without browser access, and rejects unknown `kind` values.
 
 ## Wealthfolio CSV
 
