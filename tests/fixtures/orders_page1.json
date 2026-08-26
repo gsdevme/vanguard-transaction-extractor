@@ -1,0 +1,147 @@
+{
+  "Result": {
+    "Pager": {
+      "CurrentPage": 1,
+      "MaximumRow": 4,
+      "MinimumRow": 1,
+      "ResultsPerPage": 5,
+      "TotalPages": 2,
+      "TotalRecords": 9
+    },
+    "Results": [
+      {
+        "Id": 1001,
+        "InvestmentName": "Test Global All Cap Fund - Accumulation",
+        "SubAccountName": "Stocks and Shares ISA",
+        "SubAccountHierarchyId": "000-0000000001",
+        "Type": 1,
+        "Status": 4,
+        "BuyOrSell": 1,
+        "ExecutionType": 6,
+        "IsSwitch": false,
+        "Amounts": {
+          "Type": 1,
+          "Value": { "Amount": 500.00, "Currency": 40 },
+          "Quantity": 2.5,
+          "TotalAmount": { "Amount": 500.00, "Currency": 40 },
+          "UnitPrice": { "Amount": 200.00, "Currency": 40 }
+        },
+        "DateCreated": "2024-01-15T00:00:00",
+        "DateAuthorised": "2024-01-15T00:00:00",
+        "DateCompleted": "2024-01-17T00:00:00",
+        "DateCancelled": null,
+        "Instrument": {
+          "ProductId": 55,
+          "Name": "Test Global All Cap Fund - Accumulation",
+          "Sedol": "TEST001",
+          "Isin": "GB00TEST0001",
+          "Ric": null,
+          "Cusip": "TESTCUS01",
+          "CitiCode": "AAAA",
+          "ProductCode": "TGAC",
+          "Currency": 40,
+          "AssetClass": "Equity"
+        }
+      },
+      {
+        "Id": 1002,
+        "InvestmentName": "Test S&P 500 ETF (TSPX)",
+        "SubAccountName": "Stocks and Shares ISA",
+        "SubAccountHierarchyId": "000-0000000001",
+        "Type": 2,
+        "Status": 4,
+        "BuyOrSell": 2,
+        "ExecutionType": 4,
+        "IsSwitch": false,
+        "Amounts": {
+          "Type": 1,
+          "Value": { "Amount": 190.50, "Currency": 40 },
+          "Quantity": 3.0,
+          "TotalAmount": { "Amount": 190.50, "Currency": 40 },
+          "UnitPrice": { "Amount": 63.50, "Currency": 40 }
+        },
+        "DateCreated": "2024-03-01T00:00:00",
+        "DateCompleted": "2024-03-04T00:00:00",
+        "DateCancelled": null,
+        "Instrument": {
+          "ProductId": 77,
+          "Name": "Test S&P 500 ETF (TSPX)",
+          "Sedol": "TEST002",
+          "Isin": "IE00TEST0002",
+          "Ric": null,
+          "Cusip": "",
+          "CitiCode": "BBBB",
+          "ProductCode": "TSPX",
+          "Currency": 40,
+          "AssetClass": "Equity"
+        }
+      },
+      {
+        "Id": 1003,
+        "InvestmentName": "Test Developed World Fund - Accumulation",
+        "SubAccountName": "Personal Pension",
+        "SubAccountHierarchyId": "000-0000000002",
+        "Type": 1,
+        "Status": 4,
+        "BuyOrSell": 1,
+        "ExecutionType": 4,
+        "IsSwitch": true,
+        "Amounts": {
+          "Type": 1,
+          "Value": { "Amount": 1000.00, "Currency": 40 },
+          "Quantity": 4.0,
+          "TotalAmount": { "Amount": 1000.00, "Currency": 40 },
+          "UnitPrice": { "Amount": 250.00, "Currency": 40 }
+        },
+        "DateCreated": "2024-05-10T00:00:00",
+        "DateCompleted": "2024-05-13T00:00:00",
+        "DateCancelled": null,
+        "Instrument": {
+          "ProductId": 88,
+          "Name": "Test Developed World Fund - Accumulation",
+          "Sedol": "TEST003",
+          "Isin": "GB00TEST0003",
+          "Ric": null,
+          "Cusip": "TESTCUS03",
+          "CitiCode": "CCCC",
+          "ProductCode": "TDWF",
+          "Currency": 40,
+          "AssetClass": "Equity"
+        }
+      },
+      {
+        "Id": 1004,
+        "InvestmentName": "Test Global All Cap Fund - Accumulation",
+        "SubAccountName": "Stocks and Shares ISA",
+        "SubAccountHierarchyId": "000-0000000001",
+        "Type": 1,
+        "Status": 1,
+        "BuyOrSell": 1,
+        "ExecutionType": 7,
+        "IsSwitch": false,
+        "Amounts": {
+          "Type": 1,
+          "Value": { "Amount": 100.00, "Currency": 40 },
+          "Quantity": 0.5,
+          "TotalAmount": { "Amount": 100.00, "Currency": 40 },
+          "UnitPrice": null
+        },
+        "DateCreated": "2026-07-30T00:00:00",
+        "DateCompleted": "",
+        "DateCancelled": null,
+        "Instrument": {
+          "ProductId": 55,
+          "Name": "Test Global All Cap Fund - Accumulation",
+          "Sedol": "TEST001",
+          "Isin": "GB00TEST0001",
+          "Ric": null,
+          "Cusip": "TESTCUS01",
+          "CitiCode": "AAAA",
+          "ProductCode": "TGAC",
+          "Currency": 40,
+          "AssetClass": "Equity"
+        }
+      }
+    ]
+  }
+}
