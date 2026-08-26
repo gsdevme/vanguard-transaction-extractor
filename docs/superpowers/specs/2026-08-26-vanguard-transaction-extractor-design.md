@@ -1,5 +1,8 @@
 # Vanguard UK Transaction Extractor — Design Spec
 
+> **Historical design:** This document records the original design and reconnaissance. It is not
+> normative for current behavior; see [`docs/specs/`](../../specs/README.md).
+
 Status: **draft** (data-model + mapping sections are firm; page-structure
 sections are pinned during M1 reconnaissance).
 Date: 2026-08-26.
