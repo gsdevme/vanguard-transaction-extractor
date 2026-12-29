@@ -34,6 +34,8 @@ _FIRST_PARTY_SUFFIXES = ("vanguardinvestor.co.uk", "vanguard.com")
 # First-party endpoints that are still pure noise for our purposes.
 _NOISE_PATH_MARKERS = ("csp-violation", "onetrust")
 
+_SECURE_API_HOST = "secure.vanguardinvestor.co.uk"
+
 
 def extension_for(content_type: str) -> str:
     """Map a Content-Type to a file extension (falls back to ``bin``)."""
@@ -65,6 +67,15 @@ def is_noise(url: str) -> bool:
     return any(marker in path for marker in _NOISE_PATH_MARKERS)
 
 
+def is_secure_api(url: str) -> bool:
+    """Whether a URL is a secure-origin API call, whose request body is safe to record.
+
+    Requests elsewhere, notably the login flow, can carry credentials.
+    """
+    parsed = urlparse(url)
+    return parsed.hostname == _SECURE_API_HOST and "/api/" in parsed.path.lower()
+
+
 @dataclass(frozen=True, slots=True)
 class ManifestEntry:
     index: int
@@ -75,7 +86,7 @@ class ManifestEntry:
     url: str
     file: str
     request_body: str | None = None
-    """POST payload (account/page params for the transaction endpoints)."""
+    """POST payload of a secure API call; None for every other request."""
 
 
 class CaptureRecorder:
@@ -117,7 +128,7 @@ class CaptureRecorder:
                 content_type=content_type,
                 url=response.url,
                 file=name,
-                request_body=response.request.post_data,
+                request_body=response.request.post_data if is_secure_api(response.url) else None,
             )
         )
         logger.info("captured %s %s -> %s", response.request.method, response.url, name)
