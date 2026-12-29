@@ -14,14 +14,17 @@ Authentication first loads the secure transactions page. A session that already 
 resolved lazily with `op read`; autofill uses the current Auth0 username and password selectors.
 The user completes MFA or a fully manual login, and the authentication timeout is five minutes.
 
-Credential-resolution and autofill failures fall back to manual login. Credentials have a redacted
-`repr`, and application code never persists secret values.
+Credential-resolution and autofill failures fall back to manual login. Autofill failures log only
+the error type, because Playwright error messages quote the attempted value. Credentials have a
+redacted `repr`, and application code never persists credentials.
 
 ## Reconnaissance capture
 
-Recon records first-party HTML documents and JSON responses, filters known noise, stores request
-bodies with response metadata in `manifest.jsonl`, and snapshots loaded pages. It ends when the
-browser closes or the process is interrupted.
+Recon records first-party HTML documents and JSON responses, filters known noise, stores response
+metadata in `manifest.jsonl`, and snapshots loaded pages. The manifest includes request bodies only
+for API calls to `secure.vanguardinvestor.co.uk`; bodies of all other requests, including login, are
+omitted because they can contain credentials. It ends when the browser closes or the process is
+interrupted.
 
 Sensitive runtime directories and `.env` are gitignored. They must never be shared or committed.
 

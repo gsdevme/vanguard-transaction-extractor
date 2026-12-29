@@ -57,6 +57,10 @@ def ensure_authenticated(
 
 
 def _attempt_autofill(page: Page, credentials_provider: CredentialsProvider) -> None:
+    """Fill and submit the login form, leaving any failure to manual login.
+
+    Playwright errors quote the value being filled, so only the error type is logged.
+    """
     try:
         creds = credentials_provider()
     except Exception as exc:  # 1Password unavailable / not configured
@@ -68,7 +72,9 @@ def _attempt_autofill(page: Page, credentials_provider: CredentialsProvider) -> 
         page.press(_PASSWORD_SELECTOR, "Enter")
         logger.info("submitted credentials from 1Password")
     except PlaywrightError as exc:
-        logger.warning("could not auto-fill the login form (%s); log in manually", exc)
+        logger.warning(
+            "could not auto-fill the login form (%s); log in manually", type(exc).__name__
+        )
 
 
 def _wait_until_secure(page: Page, poll_seconds: float, timeout_seconds: float) -> None:
