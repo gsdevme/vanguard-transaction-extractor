@@ -92,16 +92,16 @@ def test_externally_cleared_fee_has_zero_net_cash_impact() -> None:
         "Result": {
             "Results": [
                 {
-                    "Amount": {"Amount": -23.59, "Currency": 40},
-                    "Balance": {"Amount": 6_171.96, "Currency": 40},
-                    "TransactionDate": "2025-11-17T00:00:00",
+                    "Amount": {"Amount": -10.00, "Currency": 40},
+                    "Balance": {"Amount": 90.00, "Currency": 40},
+                    "TransactionDate": "2025-01-02T00:00:00",
                     "Narrative": "Account fee charged",
                     "SubAccountName": {"Preferred": "Pension"},
                 },
                 {
-                    "Amount": {"Amount": 23.59, "Currency": 40},
-                    "Balance": {"Amount": 6_195.55, "Currency": 40},
-                    "TransactionDate": "2025-11-17T00:00:00",
+                    "Amount": {"Amount": 10.00, "Currency": 40},
+                    "Balance": {"Amount": 100.00, "Currency": 40},
+                    "TransactionDate": "2025-01-02T00:00:00",
                     "Narrative": "Account fee cleared",
                     "SubAccountName": {"Preferred": "Pension"},
                 },
@@ -113,8 +113,8 @@ def test_externally_cleared_fee_has_zero_net_cash_impact() -> None:
     rows = build_rows([], cash).rows
 
     assert [(row["activityType"], Decimal(row["amount"])) for row in rows] == [
-        ("FEE", Decimal("23.59")),
-        ("DEPOSIT", Decimal("23.59")),
+        ("FEE", Decimal("10.00")),
+        ("DEPOSIT", Decimal("10.00")),
     ]
 
 
@@ -210,17 +210,18 @@ def test_unmapped_narrative_reported() -> None:
     assert export.unmapped_narratives == ["Mysterious new thing"]
 
 
-@pytest.mark.parametrize(
-    ("name", "slug"),
-    [
-        ("Pension Pre\u2011retirement", "pension-pre-retirement"),  # U+2011 non-breaking hyphen
-        ("Iona's Junior ISA", "iona-s-junior-isa"),
-        ("ISA", "isa"),
-        ("", "account"),
-    ],
-)
-def test_account_slug(name: str, slug: str) -> None:
-    assert account_slug(name) == slug
+@pytest.mark.parametrize("separator", [" ", "'", "\u2011", " / ", "--"])
+def test_account_slug_collapses_separators_to_one_hyphen(separator: str) -> None:
+    assert account_slug(f"First{separator}Second") == "first-second"
+
+
+def test_account_slug_trims_edge_punctuation() -> None:
+    assert account_slug("(ISA)") == "isa"
+
+
+@pytest.mark.parametrize("name", ["", "!!!"])
+def test_account_slug_falls_back_when_nothing_usable_remains(name: str) -> None:
+    assert account_slug(name) == "account"
 
 
 def test_write_csv_per_account_splits_by_account(tmp_path: Path) -> None:
